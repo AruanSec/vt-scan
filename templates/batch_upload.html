@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Batch Upload - VirusTotal IoC Scanner{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="card-title mb-0">
+                    <i class="bi bi-upload"></i>
+                    Batch CSV Upload
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('batch_scan') }}" enctype="multipart/form-data" id="uploadForm">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">
+                            <strong>Select CSV File</strong>
+                        </label>
+                        <input type="file" 
+                               class="form-control form-control-lg" 
+                               id="file" 
+                               name="file" 
+                               accept=".csv,.txt"
+                               required>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle"></i>
+                            Upload a CSV file with one IoC per line. Maximum file size: 16MB, Maximum IoCs: 100
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="alert alert-info">
+                            <i class="bi bi-lightbulb"></i>
+                            <strong>Tip:</strong> Your CSV can contain URLs, file hashes, domains, and IP addresses mixed together. 
+                            The system will automatically detect each IoC type.
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                        <i class="bi bi-cloud-upload"></i>
+                        Upload and Scan
+                    </button>
+                    
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-lg ms-2">
+                        <i class="bi bi-arrow-left"></i>
+                        Back to Single Scan
+                    </a>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow mt-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Important Notes
+                </h5>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li><strong>Rate Limits:</strong> VirusTotal has API rate limits. Batch scans are limited to 100 IoCs per upload.</li>
+                    <li><strong>Processing Time:</strong> Large batches may take several minutes to complete.</li>
+                    <li><strong>File Format:</strong> Use CSV format with one IoC per line or per column.</li>
+                    <li><strong>Mixed Types:</strong> You can mix different IoC types in the same file.</li>
+                    <li><strong>Comments:</strong> Lines starting with '#' will be ignored as comments.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-file-text"></i>
+                    CSV Format Examples
+                </h6>
+            </div>
+            <div class="card-body">
+                <h6>Simple List (Recommended):</h6>
+                <pre class="bg-light p-2 rounded"><code>https://example.com
+malicious-site.net
+8.8.8.8
+d41d8cd98f00b204e9800998ecf8427e
+# This is a comment
+suspicious-domain.org</code></pre>
+                
+                <h6 class="mt-3">CSV with Header:</h6>
+                <pre class="bg-light p-2 rounded"><code>ioc,description
+https://test.com,Test URL
+192.168.1.1,Local IP
+malware.exe,Hash value</code></pre>
+            </div>
+        </div>
+
+        <div class="card shadow mt-4">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-download"></i>
+                    Sample Files
+                </h6>
+            </div>
+            <div class="card-body">
+                <p>Download sample CSV files to test the batch upload functionality:</p>
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary btn-sm" onclick="downloadSample('mixed')">
+                        <i class="bi bi-download"></i>
+                        Mixed IoCs Sample
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="downloadSample('urls')">
+                        <i class="bi bi-download"></i>
+                        URLs Sample
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow mt-4">
+            <div class="card-header bg-dark text-white">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-gear"></i>
+                    Upload Progress
+                </h6>
+            </div>
+            <div class="card-body">
+                <div id="uploadProgress" style="display: none;">
+                    <div class="progress mb-2">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             role="progressbar" style="width: 0%"></div>
+                    </div>
+                    <small class="text-muted">Uploading and processing your file...</small>
+                </div>
+                <div id="uploadStatus">
+                    <small class="text-muted">
+                        <i class="bi bi-cloud"></i>
+                        Ready to upload
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// File validation and progress
+document.getElementById('file').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const statusDiv = document.getElementById('uploadStatus');
+    
+    if (file) {
+        const fileSize = (file.size / 1024 / 1024).toFixed(2);
+        const maxSize = 16; // MB
+        
+        if (file.size > maxSize * 1024 * 1024) {
+            statusDiv.innerHTML = `
+                <small class="text-danger">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    File too large (${fileSize}MB). Maximum allowed: ${maxSize}MB
+                </small>
+            `;
+            e.target.value = '';
+            return;
+        }
+        
+        statusDiv.innerHTML = `
+            <small class="text-success">
+                <i class="bi bi-check-circle"></i>
+                ${file.name} (${fileSize}MB) ready to upload
+            </small>
+        `;
+    }
+});
+
+// Form submission with progress
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+    const submitBtn = document.getElementById('submitBtn');
+    const progressDiv = document.getElementById('uploadProgress');
+    const statusDiv = document.getElementById('uploadStatus');
+    
+    // Show progress
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Processing...';
+    progressDiv.style.display = 'block';
+    statusDiv.style.display = 'none';
+    
+    // Simulate progress (since we can't track actual upload progress easily)
+    let progress = 0;
+    const progressBar = progressDiv.querySelector('.progress-bar');
+    const interval = setInterval(() => {
+        progress += Math.random() * 15;
+        if (progress > 90) progress = 90;
+        progressBar.style.width = progress + '%';
+    }, 200);
+    
+    // Clear interval after form submission
+    setTimeout(() => clearInterval(interval), 1000);
+});
+
+// Sample file download functions
+function downloadSample(type) {
+    let content = '';
+    let filename = '';
+    
+    if (type === 'mixed') {
+        content = `# Mixed IoC Types Sample
+https://www.google.com
+https://www.github.com
+google.com
+github.com
+8.8.8.8
+1.1.1.1
+d41d8cd98f00b204e9800998ecf8427e
+5d41402abc4b2a76b9719d911017c592`;
+        filename = 'mixed_iocs_sample.csv';
+    } else if (type === 'urls') {
+        content = `# URL Sample File
+https://www.example.com
+https://www.test.com
+https://httpbin.org
+https://www.google.com
+https://www.github.com`;
+        filename = 'urls_sample.csv';
+    }
+    
+    const blob = new Blob([content], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

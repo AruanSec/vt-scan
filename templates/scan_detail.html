@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Details - VirusTotal IoC Scanner{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h4 class="card-title mb-0">
+                    <i class="bi bi-info-circle"></i>
+                    Scan Details
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Scan ID:</strong></div>
+                    <div class="col-md-9"><code>{{ scan.id }}</code></div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>IoC:</strong></div>
+                    <div class="col-md-9">
+                        <div class="input-group">
+                            <input type="text" class="form-control" value="{{ scan.ioc }}" readonly>
+                            <button class="btn btn-outline-secondary" onclick="copyToClipboard('{{ scan.ioc }}')">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Type:</strong></div>
+                    <div class="col-md-9">
+                        <span class="badge bg-info">{{ scan.ioc_type|title }}</span>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Verdict:</strong></div>
+                    <div class="col-md-9">
+                        <span class="badge verdict-{{ scan.verdict }} fs-6">
+                            {% if scan.verdict == 'malicious' %}
+                                <i class="bi bi-exclamation-triangle"></i> Malicious
+                            {% elif scan.verdict == 'suspicious' %}
+                                <i class="bi bi-exclamation-circle"></i> Suspicious
+                            {% elif scan.verdict == 'harmless' %}
+                                <i class="bi bi-check-circle"></i> Harmless
+                            {% elif scan.verdict == 'undetected' %}
+                                <i class="bi bi-question-circle"></i> Undetected
+                            {% elif scan.verdict == 'not_found' %}
+                                <i class="bi bi-search"></i> Not Found
+                            {% elif scan.verdict == 'error' %}
+                                <i class="bi bi-x-circle"></i> Error
+                            {% else %}
+                                <i class="bi bi-dash-circle"></i> {{ scan.verdict|title }}
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Status:</strong></div>
+                    <div class="col-md-9">
+                        <span class="badge {% if scan.status == 'completed' %}bg-success{% elif scan.status == 'error' %}bg-danger{% else %}bg-warning{% endif %}">
+                            {{ scan.status|title }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>Scan Date:</strong></div>
+                    <div class="col-md-9">
+                        {{ scan.date_scanned or 'Unknown' }}
+                    </div>
+                </div>
+                
+                {% if scan.scan_id %}
+                <div class="row mb-3">
+                    <div class="col-md-3"><strong>VT Scan ID:</strong></div>
+                    <div class="col-md-9"><code>{{ scan.scan_id }}</code></div>
+                </div>
+                {% endif %}
+                
+                <div class="mt-4">
+                    <h5>Detection Statistics</h5>
+                    <div class="row text-center">
+                        <div class="col-3">
+                            <div class="card bg-danger text-white">
+                                <div class="card-body">
+                                    <h4>{{ scan.malicious_count or 0 }}</h4>
+                                    <small>Malicious</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="card bg-warning text-white">
+                                <div class="card-body">
+                                    <h4>{{ scan.suspicious_count or 0 }}</h4>
+                                    <small>Suspicious</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body">
+                                    <h4>{{ scan.harmless_count or 0 }}</h4>
+                                    <small>Harmless</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="card bg-secondary text-white">
+                                <div class="card-body">
+                                    <h4>{{ scan.undetected_count or 0 }}</h4>
+                                    <small>Undetected</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if raw_data %}
+                <div class="mt-4">
+                    <h5>Raw VirusTotal Data</h5>
+                    <div class="card">
+                        <div class="card-body">
+                            <pre><code id="rawData">{{ raw_data|tojson(indent=2) }}</code></pre>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="mt-4">
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('history') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i>
+                            Back to History
+                        </a>
+                        <a href="{{ url_for('index') }}" class="btn btn-primary">
+                            <i class="bi bi-search"></i>
+                            New Scan
+                        </a>
+                        {% if raw_data %}
+                        <button class="btn btn-outline-info" onclick="copyToClipboard(document.getElementById('rawData').textContent)">
+                            <i class="bi bi-clipboard"></i>
+                            Copy Raw Data
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card shadow">
+            <div class="card-header bg-secondary text-white">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-info-circle"></i>
+                    Information
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if scan.ioc_type == 'url' %}
+                    <h6><i class="bi bi-link-45deg"></i> URL Analysis</h6>
+                    <p>This URL was analyzed for malicious content, phishing attempts, and other security threats.</p>
+                {% elif scan.ioc_type == 'file_hash' %}
+                    <h6><i class="bi bi-file-binary"></i> File Hash Analysis</h6>
+                    <p>This file hash was checked against VirusTotal's database of known malware signatures.</p>
+                {% elif scan.ioc_type == 'domain' %}
+                    <h6><i class="bi bi-globe"></i> Domain Analysis</h6>
+                    <p>This domain was analyzed for malicious activity, reputation, and DNS information.</p>
+                {% elif scan.ioc_type == 'ip' %}
+                    <h6><i class="bi bi-router"></i> IP Address Analysis</h6>
+                    <p>This IP address was checked for malicious activity and network reputation.</p>
+                {% endif %}
+                
+                <hr>
+                
+                <h6><i class="bi bi-shield-check"></i> Verdict Explanation</h6>
+                {% if scan.verdict == 'malicious' %}
+                    <p class="text-danger">This IoC has been flagged as malicious by one or more security vendors.</p>
+                {% elif scan.verdict == 'suspicious' %}
+                    <p class="text-warning">This IoC shows suspicious behavior that may indicate a threat.</p>
+                {% elif scan.verdict == 'harmless' %}
+                    <p class="text-success">This IoC appears to be harmless based on the analysis.</p>
+                {% elif scan.verdict == 'undetected' %}
+                    <p class="text-secondary">This IoC was not detected as malicious by security vendors.</p>
+                {% elif scan.verdict == 'not_found' %}
+                    <p class="text-info">This IoC was not found in VirusTotal's database.</p>
+                {% elif scan.verdict == 'error' %}
+                    <p class="text-danger">An error occurred during the scanning process.</p>
+                {% endif %}
+                
+                <hr>
+                
+                <small class="text-muted">
+                    <i class="bi bi-info-circle"></i>
+                    Data provided by VirusTotal API
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(function() {
+        const toast = document.createElement('div');
+        toast.className = 'toast position-fixed top-0 end-0 m-3';
+        toast.innerHTML = `
+            <div class="toast-body bg-success text-white">
+                <i class="bi bi-check"></i> Copied to clipboard!
+            </div>
+        `;
+        document.body.appendChild(toast);
+        const bsToast = new bootstrap.Toast(toast);
+        bsToast.show();
+        setTimeout(() => toast.remove(), 3000);
+    });
+}
+</script>
+{% endblock %}

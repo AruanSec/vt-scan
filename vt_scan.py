@@ -1,0 +1,5 @@
+import vt
+
+def greeting():
+    ...
+    

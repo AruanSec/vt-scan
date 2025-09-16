@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block title %}Home - VirusTotal IoC Scanner{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="card-title mb-0">
+                    <i class="bi bi-search"></i>
+                    Scan Single IoC
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('scan_single') }}">
+                    <div class="mb-3">
+                        <label for="ioc" class="form-label">
+                            <strong>Indicator of Compromise (IoC)</strong>
+                        </label>
+                        <input type="text" 
+                               class="form-control form-control-lg" 
+                               id="ioc" 
+                               name="ioc" 
+                               placeholder="Enter URL, file hash, domain, or IP address..."
+                               required>
+                        <div class="form-text">
+                            <i class="bi bi-info-circle"></i>
+                            Supported types: URLs, file hashes (MD5/SHA1/SHA256), domain names, and IP addresses
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-shield-check"></i>
+                        Scan IoC
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <h5><i class="bi bi-lightbulb"></i> Examples</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card border-success">
+                        <div class="card-body">
+                            <h6 class="card-title text-success">
+                                <i class="bi bi-link-45deg"></i> URL
+                            </h6>
+                            <code>https://example.com</code>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-info">
+                        <div class="card-body">
+                            <h6 class="card-title text-info">
+                                <i class="bi bi-globe"></i> Domain
+                            </h6>
+                            <code>example.com</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col-md-6">
+                    <div class="card border-warning">
+                        <div class="card-body">
+                            <h6 class="card-title text-warning">
+                                <i class="bi bi-router"></i> IP Address
+                            </h6>
+                            <code>8.8.8.8</code>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-danger">
+                        <div class="card-body">
+                            <h6 class="card-title text-danger">
+                                <i class="bi bi-file-binary"></i> File Hash
+                            </h6>
+                            <code>d41d8cd98f00b204e9800998ecf8427e</code>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card shadow">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-bar-chart"></i>
+                    Scan Statistics
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if stats %}
+                <div class="row text-center">
+                    <div class="col-6 mb-3">
+                        <div class="card stats-card bg-light">
+                            <div class="card-body">
+                                <h3 class="text-primary mb-1">{{ stats.total_scans or 0 }}</h3>
+                                <small class="text-muted">Total Scans</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="card stats-card bg-light">
+                            <div class="card-body">
+                                <h3 class="text-info mb-1">{{ stats.unique_types or 0 }}</h3>
+                                <small class="text-muted">IoC Types</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="card stats-card bg-danger text-white">
+                            <div class="card-body">
+                                <h3 class="mb-1">{{ stats.malicious_scans or 0 }}</h3>
+                                <small>Malicious</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="card stats-card bg-warning text-white">
+                            <div class="card-body">
+                                <h3 class="mb-1">{{ stats.suspicious_scans or 0 }}</h3>
+                                <small>Suspicious</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="card stats-card bg-success text-white">
+                            <div class="card-body">
+                                <h3 class="mb-1">{{ stats.harmless_scans or 0 }}</h3>
+                                <small>Harmless</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center text-muted">
+                    <i class="bi bi-database" style="font-size: 2rem;"></i>
+                    <p>No scans yet. Start by scanning your first IoC!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card shadow mt-4">
+            <div class="card-header bg-info text-white">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-question-circle"></i>
+                    Quick Actions
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('batch_upload') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-upload"></i>
+                        Batch Upload CSV
+                    </a>
+                    <a href="{{ url_for('history') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-clock-history"></i>
+                        View Scan History
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Auto-focus on IoC input
+    document.getElementById('ioc').focus();
+    
+    // Add some helpful validation
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const ioc = document.getElementById('ioc').value.trim();
+        if (!ioc) {
+            e.preventDefault();
+            alert('Please enter an IoC to scan.');
+            return false;
+        }
+    });
+</script>
+{% endblock %}

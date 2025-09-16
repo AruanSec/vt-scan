@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Scan History - VirusTotal IoC Scanner{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-secondary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="card-title mb-0">
+                        <i class="bi bi-clock-history"></i>
+                        Scan History
+                    </h4>
+                    
+                    <form method="GET" class="d-flex">
+                        <input type="text" class="form-control me-2" name="search" 
+                               placeholder="Search IoCs..." value="{{ search_query or '' }}">
+                        <button type="submit" class="btn btn-light">
+                            <i class="bi bi-search"></i>
+                        </button>
+                        {% if search_query %}
+                        <a href="{{ url_for('history') }}" class="btn btn-outline-light ms-1">
+                            <i class="bi bi-x"></i>
+                        </a>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if stats %}
+                <div class="row mb-4 text-center">
+                    <div class="col-md-2">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h5 class="text-primary">{{ stats.total_scans or 0 }}</h5>
+                                <small class="text-muted">Total</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card bg-danger text-white">
+                            <div class="card-body">
+                                <h5>{{ stats.malicious_scans or 0 }}</h5>
+                                <small>Malicious</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body">
+                                <h5>{{ stats.suspicious_scans or 0 }}</h5>
+                                <small>Suspicious</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <h5>{{ stats.harmless_scans or 0 }}</h5>
+                                <small>Harmless</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card bg-info text-white">
+                            <div class="card-body">
+                                <h5>{{ stats.unique_types or 0 }}</h5>
+                                <small>Types</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card bg-dark text-white">
+                            <div class="card-body">
+                                <h5>{{ scans|length }}</h5>
+                                <small>Shown</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if search_query %}
+                <div class="alert alert-info">
+                    <i class="bi bi-search"></i>
+                    Search results for: <strong>{{ search_query }}</strong>
+                    {% if not scans %}
+                        - No results found.
+                    {% else %}
+                        - {{ scans|length }} result(s) found.
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if scans %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>IoC</th>
+                                <th>Type</th>
+                                <th>Verdict</th>
+                                <th>Detection Stats</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for scan in scans %}
+                            <tr>
+                                <td>
+                                    <code title="{{ scan.ioc }}">
+                                        {{ scan.ioc[:40] }}{% if scan.ioc|length > 40 %}...{% endif %}
+                                    </code>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ scan.ioc_type|title }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge verdict-{{ scan.verdict }}">
+                                        {% if scan.verdict == 'malicious' %}
+                                            <i class="bi bi-exclamation-triangle"></i> Malicious
+                                        {% elif scan.verdict == 'suspicious' %}
+                                            <i class="bi bi-exclamation-circle"></i> Suspicious
+                                        {% elif scan.verdict == 'harmless' %}
+                                            <i class="bi bi-check-circle"></i> Harmless
+                                        {% elif scan.verdict == 'undetected' %}
+                                            <i class="bi bi-question-circle"></i> Undetected
+                                        {% elif scan.verdict == 'not_found' %}
+                                            <i class="bi bi-search"></i> Not Found
+                                        {% elif scan.verdict == 'error' %}
+                                            <i class="bi bi-x-circle"></i> Error
+                                        {% else %}
+                                            <i class="bi bi-dash-circle"></i> {{ scan.verdict|title }}
+                                        {% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    <small>
+                                        {% if scan.malicious_count > 0 %}
+                                            <span class="badge bg-danger" title="Malicious">{{ scan.malicious_count }}</span>
+                                        {% endif %}
+                                        {% if scan.suspicious_count > 0 %}
+                                            <span class="badge bg-warning" title="Suspicious">{{ scan.suspicious_count }}</span>
+                                        {% endif %}
+                                        {% if scan.harmless_count > 0 %}
+                                            <span class="badge bg-success" title="Harmless">{{ scan.harmless_count }}</span>
+                                        {% endif %}
+                                        {% if scan.undetected_count > 0 %}
+                                            <span class="badge bg-secondary" title="Undetected">{{ scan.undetected_count }}</span>
+                                        {% endif %}
+                                        {% if not (scan.malicious_count or scan.suspicious_count or scan.harmless_count or scan.undetected_count) %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </small>
+                                </td>
+                                <td>
+                                    <small class="text-muted" title="{{ scan.date_scanned }}">
+                                        {{ scan.date_scanned.split(' ')[0] if scan.date_scanned else 'Unknown' }}
+                                    </small>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('scan_detail', scan_id=scan.id) }}" 
+                                           class="btn btn-outline-primary btn-sm" title="View Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <button class="btn btn-outline-secondary btn-sm" 
+                                                onclick="copyToClipboard('{{ scan.ioc }}')" title="Copy IoC">
+                                            <i class="bi bi-clipboard"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-database" style="font-size: 3rem; color: #6c757d;"></i>
+                    <h5 class="text-muted mt-3">
+                        {% if search_query %}
+                            No scans match your search criteria
+                        {% else %}
+                            No scans found
+                        {% endif %}
+                    </h5>
+                    <p class="text-muted">
+                        {% if search_query %}
+                            Try a different search term or <a href="{{ url_for('history') }}">view all scans</a>.
+                        {% else %}
+                            Start by <a href="{{ url_for('index') }}">scanning your first IoC</a> or 
+                            <a href="{{ url_for('batch_upload') }}">uploading a batch</a>.
+                        {% endif %}
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(function() {
+        // Show temporary success message
+        const toast = document.createElement('div');
+        toast.className = 'toast position-fixed top-0 end-0 m-3';
+        toast.innerHTML = `
+            <div class="toast-body bg-success text-white">
+                <i class="bi bi-check"></i> Copied to clipboard!
+            </div>
+        `;
+        document.body.appendChild(toast);
+        const bsToast = new bootstrap.Toast(toast);
+        bsToast.show();
+        setTimeout(() => toast.remove(), 3000);
+    }).catch(function() {
+        alert('Could not copy to clipboard');
+    });
+}
+
+// Auto-focus search input if there's a query
+{% if search_query %}
+document.querySelector('input[name="search"]').focus();
+{% endif %}
+</script>
+{% endblock %}
